@@ -1,34 +1,111 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CAPTCHA Test 2</title>
-<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+
+<title>SSH CAPTCHA Mini App</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://js.hcaptcha.com/1/api.js?host=imran3624309-web.github.io" async defer></script>
+
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: none;
+}
+button {
+  background: #2389e8;
+  color: white;
+  font-weight: bold;
+}
+#status {
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+</style>
 </head>
+
 <body>
 
-<h2>VPN Jantit CAPTCHA Test</h2>
+<h2>🔐 SSH Account Creation</h2>
+
+<p>Server: <b id="server">Loading...</b></p>
+
+<input id="username" placeholder="SSH Username" maxlength="50">
+
+<input id="password" type="password" placeholder="SSH Password" maxlength="100">
+
+<h3>Complete CAPTCHA</h3>
 
 <div class="h-captcha"
 data-sitekey="80106fee-7934-4bcc-ba46-eba2cd82a5b8"
 data-callback="captchaDone">
 </div>
 
-<p id="result">Waiting for CAPTCHA...</p>
+<button id="submit" disabled onclick="submitData()">
+Submit & Create SSH Account
+</button>
+
+<p id="status">Waiting for CAPTCHA...</p>
 
 <script>
-function captchaDone(token) {
-  document.getElementById("result").textContent =
-    "CAPTCHA completed successfully!";
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
 
-  document.getElementById("token").value = token;
+const server = new URLSearchParams(location.search).get("server") || "";
+
+document.getElementById("server").textContent = server || "Missing";
+
+let captchaToken = "";
+
+function captchaDone(token) {
+  captchaToken = token;
+  document.getElementById("submit").disabled = false;
+  document.getElementById("status").textContent =
+    "CAPTCHA completed. Ready to submit.";
+}
+
+function submitData() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!username || !password || !captchaToken || !server) {
+    document.getElementById("status").textContent =
+      "Please complete all fields.";
+    return;
+  }
+
+  if (!tg || !tg.sendData) {
+    document.getElementById("status").textContent =
+      "Please open this page from your Telegram bot.";
+    return;
+  }
+
+  document.getElementById("status").textContent =
+    "Sending request to Telegram bot...";
+
+  tg.sendData(JSON.stringify({
+    server: server,
+    username: username,
+    password: password,
+    captcha: captchaToken
+  }));
 }
 </script>
-
-<textarea id="token" rows="5" style="width:100%"
-placeholder="CAPTCHA response will appear here"></textarea>
 
 </body>
 </html>
