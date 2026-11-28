@@ -1,111 +1,165 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>SSH CAPTCHA Mini App</title>
+<title>SSH Account Creator</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://js.hcaptcha.com/1/api.js?host=imran3624309-web.github.io" async defer></script>
+<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
 
 <style>
 body {
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 20px;
+    background:#101827;
+    color:white;
+    font-family:Arial,sans-serif;
+    padding:20px;
 }
-input, button {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 13px;
-  margin: 10px 0;
-  border-radius: 8px;
-  border: none;
+.card {
+    max-width:420px;
+    margin:auto;
+    background:#1e293b;
+    padding:22px;
+    border-radius:15px;
+}
+input {
+    box-sizing:border-box;
+    width:100%;
+    padding:14px;
+    margin:10px 0;
+    border-radius:8px;
+    border:1px solid #475569;
+    background:#0f172a;
+    color:white;
 }
 button {
-  background: #2389e8;
-  color: white;
-  font-weight: bold;
+    width:100%;
+    padding:14px;
+    background:#16a34a;
+    color:white;
+    border:0;
+    border-radius:8px;
+    font-size:16px;
+    margin-top:18px;
 }
 #status {
-  margin-top: 15px;
-  overflow-wrap: anywhere;
+    color:#fbbf24;
+    margin-top:12px;
 }
 </style>
 </head>
 
 <body>
+<div class="card">
+    <h2>SSH Account তৈরি</h2>
 
-<h2>🔐 SSH Account Creation</h2>
+    <p id="server">Server নির্বাচন করা হচ্ছে...</p>
 
-<p>Server: <b id="server">Loading...</b></p>
+    <input id="username"
+        placeholder="Username"
+        autocomplete="off">
 
-<input id="username" placeholder="SSH Username" maxlength="50">
+    <input id="password"
+        type="password"
+        placeholder="Password"
+        autocomplete="new-password">
 
-<input id="password" type="password" placeholder="SSH Password" maxlength="100">
+    <h3>CAPTCHA পূরণ করুন</h3>
+    <div id="captcha"></div>
 
-<h3>Complete CAPTCHA</h3>
+    <button id="submit" onclick="submitAccount()">
+        Submit
+    </button>
 
-<div class="h-captcha"
-data-sitekey="80106fee-7934-4bcc-ba46-eba2cd82a5b8"
-data-callback="captchaDone">
+    <p id="status"></p>
 </div>
-
-<button id="submit" disabled onclick="submitData()">
-Submit & Create SSH Account
-</button>
-
-<p id="status">Waiting for CAPTCHA...</p>
 
 <script>
 const tg = window.Telegram.WebApp;
 tg.ready();
 tg.expand();
 
-const server = new URLSearchParams(location.search).get("server") || "";
+const params = new URLSearchParams(location.search);
+const server = params.get("server") || "";
 
-document.getElementById("server").textContent = server || "Missing";
+document.getElementById("server").textContent =
+    "SSH Server: " + server;
 
-let captchaToken = "";
+let captchaWidget = null;
 
-function captchaDone(token) {
-  captchaToken = token;
-  document.getElementById("submit").disabled = false;
-  document.getElementById("status").textContent =
-    "CAPTCHA completed. Ready to submit.";
+function waitForCaptcha() {
+    if (typeof hcaptcha === "undefined") {
+        setTimeout(waitForCaptcha, 500);
+        return;
+    }
+
+    captchaWidget = hcaptcha.render("captcha", {
+        sitekey: "80106fee-7934-4bcc-ba46-eba2cd82a5b8",
+        theme: "dark",
+        callback: function() {
+            document.getElementById("status").textContent =
+                "CAPTCHA সম্পন্ন হয়েছে।";
+        },
+        "expired-callback": function() {
+            document.getElementById("status").textContent =
+                "CAPTCHA মেয়াদ শেষ। আবার পূরণ করুন।";
+        }
+    });
 }
 
-function submitData() {
-  const username = document.getElementById("username").value.trim();
-  const password = document.getElementById("password").value;
+waitForCaptcha();
 
-  if (!username || !password || !captchaToken || !server) {
-    document.getElementById("status").textContent =
-      "Please complete all fields.";
-    return;
-  }
+function submitAccount() {
+    const username =
+        document.getElementById("username").value.trim();
 
-  if (!tg || !tg.sendData) {
-    document.getElementById("status").textContent =
-      "Please open this page from your Telegram bot.";
-    return;
-  }
+    const password =
+        document.getElementById("password").value;
 
-  document.getElementById("status").textContent =
-    "Sending request to Telegram bot...";
+    const status =
+        document.getElementById("status");
 
-  tg.sendData(JSON.stringify({
-    server: server,
-    username: username,
-    password: password,
-    captcha: captchaToken
-  }));
+    if (!/^[A-Za-z0-9]+$/.test(username)) {
+        status.textContent =
+            "Username শুধু ইংরেজি অক্ষর ও সংখ্যা দিয়ে লিখুন।";
+        return;
+    }
+
+    if (!/^[A-Za-z0-9]+$/.test(password)) {
+        status.textContent =
+            "Password শুধু ইংরেজি অক্ষর ও সংখ্যা দিয়ে লিখুন।";
+        return;
+    }
+
+    if (captchaWidget === null) {
+        status.textContent = "CAPTCHA এখনো লোড হয়নি।";
+        return;
+    }
+
+    const captcha = hcaptcha.getResponse(captchaWidget);
+
+    if (!captcha) {
+        status.textContent = "আগে CAPTCHA সম্পন্ন করুন।";
+        return;
+    }
+
+    if (!server) {
+        status.textContent = "Server পাওয়া যায়নি।";
+        return;
+    }
+
+    document.getElementById("submit").disabled = true;
+    status.textContent = "অনুরোধ বটের কাছে পাঠানো হচ্ছে...";
+
+    tg.sendData(JSON.stringify({
+        server: server,
+        username: username,
+        password: password,
+        captcha: captcha
+    }));
 }
 </script>
-
 </body>
 </html>
